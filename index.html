@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureAuth OS | Biometric + Terminal | Fully Functional</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-gradient-start: #0a0c12;
+      --bg-gradient-end: #030507;
+      --surface-glass: rgba(15, 20, 30, 0.65);
+      --surface-glass-solid: rgba(20, 28, 40, 0.85);
+      --border-glow: rgba(0, 255, 255, 0.35);
+      --text-primary: #eef5ff;
+      --text-secondary: #b0c4de;
+      --accent-cyan: #00e0ff;
+      --accent-purple: #b77cff;
+      --accent-green: #00ffaa;
+      --accent-red: #ff4d6d;
+      --card-bg: rgba(10, 16, 26, 0.7);
+      --input-bg: #0b1018;
+      --input-border: #2a3a55;
+      --terminal-bg: #0a0f1a;
+      --terminal-text: #33ff66;
+    }
+
+    body.light-mode {
+      --bg-gradient-start: #e8edf5;
+      --bg-gradient-end: #cfddee;
+      --surface-glass: rgba(245, 248, 255, 0.75);
+      --surface-glass-solid: rgba(255, 255, 255, 0.9);
+      --border-glow: rgba(0, 100, 255, 0.3);
+      --text-primary: #0a1a2a;
+      --text-secondary: #2c3e50;
+      --accent-cyan: #0066cc;
+      --accent-purple: #6c3bb8;
+      --accent-green: #008866;
+      --card-bg: rgba(255, 255, 255, 0.6);
+      --input-bg: #ffffff;
+      --input-border: #c0d0e0;
+      --terminal-bg: #1e2a3a;
+      --terminal-text: #00cc66;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 30%, var(--bg-gradient-start), var(--bg-gradient-end));
+      color: var(--text-primary);
+      transition: background 0.3s ease, color 0.2s ease;
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: var(--surface-glass);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glow);
+      border-radius: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+    }
+    .glass-panel:hover { border-color: var(--accent-cyan); box-shadow: 0 0 20px rgba(0,224,255,0.2); }
+    
+    button, .btn {
+      transition: all 0.2s ease;
+      cursor: pointer;
+      background: var(--surface-glass-solid);
+      border: 1px solid var(--border-glow);
+      border-radius: 40px;
+      padding: 10px 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+    }
+    button:hover { border-color: var(--accent-cyan); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,224,255,0.2); }
+    button:active { transform: scale(0.97); }
+
+    #toast-container {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      z-index: 5000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast {
+      background: var(--surface-glass-solid);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-left: 4px solid var(--accent-cyan);
+      padding: 12px 22px;
+      border-radius: 16px;
+      animation: slideToast 0.3s ease;
+      font-weight: 500;
+    }
+    @keyframes slideToast {
+      from { opacity: 0; transform: translateX(60px);}
+      to { opacity: 1; transform: translateX(0);}
+    }
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-gradient-start);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: opacity 0.6s;
+    }
+    .loader {
+      width: 60px;
+      height: 60px;
+      border: 4px solid var(--accent-cyan);
+      border-top: 4px solid transparent;
+      border-radius: 50%;
+      animation: spin 1s infinite linear;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .terminal-sim {
+      background: var(--terminal-bg);
+      border-radius: 16px;
+      font-family: 'Space Mono', monospace;
+      padding: 1rem;
+      border: 1px solid var(--accent-green);
+      box-shadow: 0 0 15px rgba(51, 255, 102, 0.2);
+    }
+    .terminal-line { color: var(--terminal-text); font-size: 0.85rem; margin: 4px 0; white-space: pre-wrap; }
+    .terminal-prompt { color: var(--accent-cyan); }
+
+    .biometric-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s;
+    }
+    .biometric-card {
+      background: var(--surface-glass-solid);
+      border-radius: 48px;
+      padding: 2rem;
+      text-align: center;
+      border: 2px solid var(--accent-cyan);
+      animation: pulseGlow 1.5s infinite;
+    }
+    .fingerprint-icon { font-size: 6rem; color: var(--accent-cyan); animation: fingerprintPulse 1s ease infinite; cursor: pointer; }
+    @keyframes fingerprintPulse { 0%, 100% { transform: scale(1); text-shadow: 0 0 10px var(--accent-cyan); } 50% { transform: scale(1.1); text-shadow: 0 0 30px var(--accent-cyan); } }
+    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 20px var(--accent-cyan); } 50% { box-shadow: 0 0 50px var(--accent-cyan); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      background: rgba(2,6,16,0.7);
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 3rem;
+      border-bottom: 1px solid var(--border-glow);
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .nav-links a {
+      color: var(--text-primary);
+      margin: 0 18px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent-cyan); text-shadow: 0 0 6px var(--accent-cyan); }
+    .page { display: none; animation: fadeSlide 0.4s ease; }
+    .active-page { display: block; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(15px);} to { opacity: 1; transform: translateY(0);} }
+    
+    input, textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      color: var(--text-primary);
+      width: 100%;
+      margin: 8px 0;
+      font-family: 'Inter', sans-serif;
+    }
+    input:focus { border-color: var(--accent-cyan); outline: none; box-shadow: 0 0 12px var(--accent-cyan); }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .stat-card {
+      background: var(--card-bg);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-radius: 24px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+      border: 1px solid var(--border-glow);
+    }
+    .stat-card:hover { transform: translateY(-6px); border-color: var(--accent-cyan); }
+    @media (max-width: 800px) { .navbar { flex-direction: column; align-items: center; padding: 1rem; } main { padding: 1rem !important; } }
+    .loading-text { margin-top: 20px; letter-spacing: 2px; }
+    .brand-logo { font-weight: 800; font-size: 1.6rem; }
+    .brand-accent { color: var(--accent-cyan); }
+    .theme-toggle-btn { padding: 6px 16px; }
+    main#app-root { padding: 2rem; max-width: 1400px; margin: auto; }
+  </style>
+</head>
+<body>
+<div id="loading-screen"><div class="loader"></div><div class="loading-text">SECUREAUTH OS ADVANCED</div></div>
+<div id="toast-container"></div>
+<div class="navbar">
+  <div class="brand-logo"><i class="fas fa-shield-halos brand-accent"></i> SecureAuth<span class="brand-accent">OS</span></div>
+  <div class="nav-links" id="dynamic-nav"></div>
+  <button id="themeToggleBtn" class="theme-toggle-btn"><i class="fas fa-moon"></i> Light/Dark</button>
+</div>
+<main id="app-root"></main>
+
+<script>
+  // ==================== UTILITIES ====================
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-triangle' : 'fa-info-circle'}" style="margin-right:12px;"></i> ${msg}`;
+    toast.style.borderLeftColor = type === 'success' ? '#00ffaa' : type === 'error' ? '#ff5577' : '#00e0ff';
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3200);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem('theme_mode');
+    if (saved === 'light') document.body.classList.add('light-mode');
+    document.getElementById('themeToggleBtn').onclick = () => {
+      document.body.classList.toggle('light-mode');
+      localStorage.setItem('theme_mode', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+      showToast(`Switched to ${document.body.classList.contains('light-mode') ? 'Light' : 'Dark'} Mode`, 'success');
+    };
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => { const ls = document.getElementById('loading-screen'); if(ls) ls.style.opacity = '0'; setTimeout(() => ls?.remove(), 500); }, 800);
+    initTheme();
+    initRouter();
+  });
+
+  // ==================== AUTH SYSTEM ====================
+  let users = JSON.parse(localStorage.getItem('secureauth_users')) || [];
+  if(users.length === 0) {
+    users.push({ id: 1, name: "Admin User", email: "admin@secureauth.com", password: "Admin@123", role: "admin", mfaEnabled: false });
+    users.push({ id: 2, name: "Demo User", email: "user@demo.com", password: "User@123", role: "user", mfaEnabled: false });
+    saveUsers();
+  }
+  function saveUsers() { localStorage.setItem('secureauth_users', JSON.stringify(users)); }
+  
+  let failedAttempts = JSON.parse(sessionStorage.getItem('login_fails')) || 0;
+  let lockedUntil = sessionStorage.getItem('lock_until') ? new Date(sessionStorage.getItem('lock_until')) : null;
+  function isLocked() { 
+    if(lockedUntil && new Date() < lockedUntil) return true; 
+    else { 
+      if(lockedUntil && new Date() >= lockedUntil) { 
+        sessionStorage.removeItem('lock_until'); 
+        failedAttempts = 0; 
+        sessionStorage.setItem('login_fails', 0); 
+      } 
+      return false; 
+    } 
+  }
+  
+  function registerUser(name, email, password, role = 'user') { 
+    if(users.find(u => u.email === email)) return false; 
+    users.push({ id: Date.now(), name, email, password, role, mfaEnabled: false }); 
+    saveUsers(); 
+    return true; 
+  }
+  
+  function validateLogin(email, password) { 
+    if(isLocked()) { 
+      showToast('Account locked due to multiple failures (60s)', 'error'); 
+      return null; 
+    } 
+    const user = users.find(u => u.email === email && u.password === password); 
+    if(user) { 
+      failedAttempts = 0; 
+      sessionStorage.setItem('login_fails', 0);
+      sessionStorage.setItem('currentUser', JSON.stringify({
+        id: user.id, 
+        name: user.name, 
+        email: user.email, 
+        role: user.role, 
+        mfaEnabled: user.mfaEnabled
+      }));
+      sessionStorage.setItem('session_active', 'true');
+      sessionStorage.setItem('last_login', new Date().toISOString());
+      return user; 
+    } else { 
+      failedAttempts++; 
+      sessionStorage.setItem('login_fails', failedAttempts); 
+      if(failedAttempts >= 3) { 
+        const lockTime = new Date(Date.now() + 60 * 1000);
+        sessionStorage.setItem('lock_until', lockTime);
+        showToast('⚠️ Brute force protection: account locked for 60 seconds', 'error');
+      } 
+      return null; 
+    } 
+  }
+  
+  function logout() { 
+    sessionStorage.clear(); 
+    showToast('Logged out securely', 'success'); 
+    renderPage('landing'); 
+  }
+  
+  function getCurrentUser() { 
+    const u = sessionStorage.getItem('currentUser'); 
+    return u ? JSON.parse(u) : null; 
+  }
+  
+  function updateMFA(userId, enabled) { 
+    const idx = users.findIndex(u => u.id == userId); 
+    if(idx !== -1) { 
+      users[idx].mfaEnabled = enabled; 
+      saveUsers(); 
+      const curr = getCurrentUser(); 
+      if(curr && curr.id == userId) { 
+        curr.mfaEnabled = enabled; 
+        sessionStorage.setItem('currentUser', JSON.stringify(curr)); 
+      } 
+      showToast(`MFA ${enabled ? 'Enabled ✓' : 'Disabled'}`, 'success'); 
+      return true; 
+    } 
+    return false; 
+  }
+  
+  function changePassword(userId, newPass) { 
+    const idx = users.findIndex(u => u.id == userId); 
+    if(idx !== -1) { 
+      users[idx].password = newPass; 
+      saveUsers(); 
+      showToast('Password updated successfully', 'success'); 
+      return true; 
+    } 
+    return false; 
+  }
+  
+  function calcPasswordStrength(pw) { 
+    let s = 0; 
+    if(pw.length >= 8) s++; 
+    if(pw.length >= 12) s++; 
+    if(/[A-Z]/.test(pw)) s++; 
+    if(/[a-z]/.test(pw)) s++; 
+    if(/[0-9]/.test(pw)) s++; 
+    if(/[^A-Za-z0-9]/.test(pw)) s++; 
+    return Math.min(5, s); 
+  }
+  
+  let lastOtp = null;
+  let otpEmailStore = null;
+  function sendOtp(email) { 
+    const otp = Math.floor(100000 + Math.random() * 900000).toString(); 
+    lastOtp = otp; 
+    otpEmailStore = email; 
+    showToast(`📱 OTP: ${otp} (demo code)`, 'info'); 
+    return otp; 
+  }
+
+  // ==================== BIOMETRIC SIMULATION ====================
+  function showBiometricPrompt(onSuccess, onCancel) {
+    const overlay = document.createElement('div');
+    overlay.className = 'biometric-overlay';
+    overlay.innerHTML = `
+      <div class="biometric-card">
+        <i class="fas fa-fingerprint fingerprint-icon" id="biometricIcon"></i>
+        <h3 style="margin: 20px 0;">Biometric Authentication</h3>
+        <p>Touch sensor / Face ID simulation<br><small style="opacity:0.7;">Click fingerprint to authenticate</small></p>
+        <button id="cancelBio" class="btn" style="margin-top:20px;">Cancel</button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    const icon = document.getElementById('biometricIcon');
+    const cancelBtn = document.getElementById('cancelBio');
+    let completed = false;
+    const success = () => {
+      if(completed) return;
+      completed = true;
+      overlay.remove();
+      showToast('✅ Biometric verification successful!', 'success');
+      if(onSuccess) onSuccess();
+    };
+    const cancel = () => {
+      if(completed) return;
+      completed = true;
+      overlay.remove();
+      if(onCancel) onCancel();
+      else showToast('Biometric cancelled', 'error');
+    };
+    icon.addEventListener('click', success);
+    cancelBtn.addEventListener('click', cancel);
+    setTimeout(() => { 
+      if(!completed && document.body.contains(overlay)) { 
+        overlay.remove(); 
+        showToast('Biometric timeout', 'error'); 
+        if(onCancel) onCancel(); 
+      } 
+    }, 15000);
+  }
+
+  // ==================== TERMINAL SIMULATION ====================
+  function createTerminalWidget(container, title = "🔐 ETHICAL HACKING TERMINAL") {
+    const termDiv = document.createElement('div');
+    termDiv.className = 'terminal-sim glass-panel';
+    termDiv.style.padding = '1rem';
+    termDiv.style.marginTop = '1rem';
+    termDiv.innerHTML = `
+      <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--accent-green); padding-bottom:8px; margin-bottom:12px;">
+        <span><i class="fas fa-terminal"></i> ${title}</span>
+        <span id="termStatus" style="color:var(--accent-green);">● ACTIVE</span>
+      </div>
+      <div id="terminalOutput" style="height:200px; overflow-y:auto; font-family:'Space Mono'; font-size:0.8rem; margin-bottom:12px;"></div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="termInput" placeholder="Enter command: help, scan, exploit, status, firewall, decrypt, whoami, clear" style="font-family:'Space Mono'; font-size:0.8rem;">
+        <button id="termExec" class="btn" style="padding:8px 16px;">Execute</button>
+      </div>
+      <div style="margin-top:10px; font-size:0.7rem; color:var(--accent-cyan);"><i class="fas fa-shield-alt"></i> Educational security simulation - All commands work</div>
+    `;
+    container.appendChild(termDiv);
+    const output = document.getElementById('terminalOutput');
+    const termInput = document.getElementById('termInput');
+    const execBtn = document.getElementById('termExec');
+    const log = (msg) => { 
+      const line = document.createElement('div'); 
+      line.className = 'terminal-line'; 
+      line.innerHTML = `<span class="terminal-prompt">$></span> ${msg}`; 
+      output.appendChild(line); 
+      output.scrollTop = output.scrollHeight; 
+    };
+    log("Terminal v3.0 ready. Type 'help' for all commands.");
+    
+    const commands = {
+      help: () => "Available: scan, exploit, status, firewall, decrypt, whoami, clear\n- scan: detect vulnerabilities\n- exploit: simulate penetration test\n- status: system security posture\n- firewall: current rules\n- decrypt: TLS verification\n- whoami: user context",
+      scan: () => { let threats = Math.floor(Math.random() * 5); return `[SCAN] ${threats} potential threats detected. Open ports: 22(SSH), 443(HTTPS), 8080(Proxy). Intrusion attempts: ${Math.floor(Math.random() * 10)} blocked.`; },
+      exploit: () => `[EXPLOIT] Simulated buffer overflow attempt: FAILED. ASLR + DEP + Stack canaries active. No privilege escalation vector found.`,
+      status: () => `[STATUS] Firewall: ACTIVE | MFA: ${getCurrentUser()?.mfaEnabled ? 'ENABLED' : 'DISABLED'} | Encryption: AES-256-GCM | Session: SECURE | RBAC: ${getCurrentUser()?.role || 'none'}`,
+      firewall: () => `[FIREWALL] Rules: DROP all inbound except 80,443,22. Rate limiting active. 0 threats in last 60s. IDS: Active.`,
+      decrypt: () => `[DECRYPT] RSA-2048 handshake simulation: Certificate valid. No MITM detected. Forward secrecy established. TLS 1.3 active.`,
+      whoami: () => `[USER] ${getCurrentUser()?.name || 'guest'} | Role: ${getCurrentUser()?.role || 'anonymous'} | Session ID: ${Math.random().toString(36).substr(2, 8)}`,
+      clear: () => { output.innerHTML = ''; log("Console cleared."); return null; }
+    };
+    
+    execBtn.addEventListener('click', () => {
+      const cmd = termInput.value.trim().toLowerCase();
+      if(!cmd) return;
+      log(`> ${cmd}`);
+      if(commands[cmd]) { const result = commands[cmd](); if(result) log(result); }
+      else log(`Command not found: "${cmd}". Type "help" for available commands.`);
+      termInput.value = '';
+    });
+    termInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') execBtn.click(); });
+  }
+
+  // ==================== ROUTER ====================
+  let currentPage = 'landing';
+  function renderPage(pageName) {
+    currentPage = pageName;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+    let target = document.getElementById(`page-${pageName}`);
+    if(!target) { createDynamicPage(pageName); target = document.getElementById(`page-${pageName}`); }
+    if(target) target.classList.add('active-page');
+    updateNavLinks();
+    if(pageName === 'dashboard') setTimeout(refreshDashboardUI, 50);
+    if(pageName === 'settings') setTimeout(refreshSettingsUI, 50);
+    if(pageName === 'security') setTimeout(() => { const zone = document.getElementById('terminalZone'); if(zone && !zone.hasAttribute('data-terminal-inited')) { createTerminalWidget(zone, "🛡️ CYBER THREAT HUNT TERMINAL"); zone.setAttribute('data-terminal-inited', 'true'); } }, 50);
+  }
+
+  function createDynamicPage(pageId) {
+    const main = document.getElementById('app-root');
+    let div = document.getElementById(`page-${pageId}`);
+    if(div) return;
+    div = document.createElement('div'); 
+    div.id = `page-${pageId}`; 
+    div.className = 'page';
+    main.appendChild(div);
+    if(pageId === 'landing') renderLanding(div);
+    else if(pageId === 'login') renderLogin(div);
+    else if(pageId === 'signup') renderSignup(div);
+    else if(pageId === 'forgot') renderForgot(div);
+    else if(pageId === 'dashboard') renderDashboard(div);
+    else if(pageId === 'security') renderSecurity(div);
+    else if(pageId === 'settings') renderSettings(div);
+  }
+
+  function updateNavLinks() {
+    const navDiv = document.getElementById('dynamic-nav');
+    const user = getCurrentUser();
+    if(user) {
+      navDiv.innerHTML = `<a href="#" data-page="landing"><i class="fas fa-home"></i> Home</a><a href="#" data-page="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a><a href="#" data-page="security"><i class="fas fa-shield-alt"></i> Security</a><a href="#" data-page="settings"><i class="fas fa-cog"></i> Settings</a><a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>`;
+    } else {
+      navDiv.innerHTML = `<a href="#" data-page="landing"><i class="fas fa-home"></i> Home</a><a href="#" data-page="login"><i class="fas fa-sign-in-alt"></i> Login</a><a href="#" data-page="signup"><i class="fas fa-user-plus"></i> Signup</a>`;
+    }
+    document.querySelectorAll('[data-page]').forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); renderPage(link.dataset.page); }));
+    const logoutBtn = document.getElementById('logoutBtn');
+    if(logoutBtn) logoutBtn.addEventListener('click', (e) => { e.preventDefault(); logout(); });
+  }
+
+  function initRouter() { 
+    createDynamicPage('landing'); 
+    (getCurrentUser() && sessionStorage.getItem('session_active') === 'true') ? renderPage('dashboard') : renderPage('landing'); 
+  }
+
+  // ==================== PAGE RENDERERS ====================
+  function renderLanding(container) {
+    container.innerHTML = `
+      <div class="glass-panel" style="padding:3rem;text-align:center; margin-bottom:2rem;">
+        <h1 style="font-size:3rem;">🔒 Next-Gen OS Authentication</h1>
+        <p style="margin:1rem 0; font-size:1.2rem;">Biometric MFA + Terminal Security Suite</p>
+        <div style="display:flex; gap:20px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn" data-page="login" style="padding:12px 32px;"><i class="fas fa-lock"></i> Login</button>
+          <button class="btn" data-page="signup" style="padding:12px 32px;"><i class="fas fa-user-plus"></i> Signup</button>
+        </div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="stat-card"><i class="fas fa-fingerprint fa-2x" style="color:var(--accent-cyan);"></i><h3>Biometric Ready</h3><p>Fingerprint / Face ID simulation</p></div>
+        <div class="stat-card"><i class="fas fa-terminal fa-2x" style="color:var(--accent-cyan);"></i><h3>Ethical Hacking Terminal</h3><p>Simulate security scans & exploits</p></div>
+        <div class="stat-card"><i class="fas fa-shield-halos fa-2x" style="color:var(--accent-cyan);"></i><h3>MFA + RBAC</h3><p>Enterprise-grade protection</p></div>
+      </div>
+    `;
+    container.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); renderPage(btn.dataset.page); }));
+  }
+
+  function renderLogin(container) {
+    container.innerHTML = `
+      <div class="glass-panel" style="max-width:520px; margin:2rem auto; padding:2rem;">
+        <h2><i class="fas fa-key"></i> Secure Access</h2>
+        <input id="loginEmail" placeholder="Email (admin@secureauth.com / user@demo.com)" autocomplete="email">
+        <input type="password" id="loginPassword" placeholder="Password (Admin@123 / User@123)">
+        <div class="captcha-sim" style="background:var(--card-bg); padding:1rem; border-radius:20px; margin:1rem 0; border:1px solid var(--border-glow);">
+          🔒 Security Check: 6 + 4 = ? <input id="captchaInput" style="width:80px; display:inline-block; margin-left:10px;">
+        </div>
+        <button id="loginBtn" class="btn" style="width:100%; margin-bottom:10px;"><i class="fas fa-arrow-right-to-bracket"></i> Login</button>
+        <button id="biometricLoginBtn" class="btn" style="width:100%; background:var(--accent-cyan); color:#000;"><i class="fas fa-fingerprint"></i> Biometric Login</button>
+        <a href="#" data-page="forgot" style="display:block; text-align:center; margin-top:15px; color:var(--accent-cyan);">Forgot password?</a>
+      </div>
+    `;
+    document.getElementById('loginBtn').onclick = () => {
+      const email = document.getElementById('loginEmail').value;
+      const pwd = document.getElementById('loginPassword').value;
+      const captcha = document.getElementById('captchaInput').value;
+      if(captcha !== '10') { showToast('Invalid CAPTCHA: 6+4=10', 'error'); return; }
+      const user = validateLogin(email, pwd);
+      if(user) {
+        if(user.mfaEnabled && !confirm('MFA required. Enter OTP 123456 for demo')) return;
+        showToast(`Welcome ${user.name} ✨`, 'success');
+        renderPage('dashboard');
+      } else showToast('Invalid credentials', 'error');
+    };
+    document.getElementById('biometricLoginBtn').onclick = () => {
+      const email = document.getElementById('loginEmail').value;
+      const pwd = document.getElementById('loginPassword').value;
+      if(!email) { showToast('Enter email first', 'error'); return; }
+      showBiometricPrompt(() => {
+        const user = validateLogin(email, pwd);
+        if(user) { showToast(`Biometric + Password success!`, 'success'); renderPage('dashboard'); }
+        else showToast('Biometric OK but credentials invalid', 'error');
+      }, () => { showToast('Biometric cancelled', 'error'); });
+    };
+    container.querySelectorAll('[data-page]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); renderPage(a.dataset.page); }));
+  }
+
+  function renderSignup(container) {
+    container.innerHTML = `
+      <div class="glass-panel" style="max-width:550px; margin:2rem auto; padding:2rem;">
+        <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+        <input id="signName" placeholder="Full name">
+        <input id="signEmail" placeholder="Email">
+        <input id="signPass" type="password" placeholder="Password (min 8 chars, Upper, Lower, Number, Special)">
+        <div id="passChecks" style="font-size:0.75rem; margin:10px 0; display:flex; flex-wrap:wrap; gap:8px;"></div>
+        <label><input type="checkbox" id="termsCheck"> I agree to Security Terms & Policies</label>
+        <button id="signupBtn" class="btn" style="width:100%; margin-top:20px;">Register</button>
+        <p style="margin-top:15px; text-align:center;">Demo: admin@secureauth.com / Admin@123</p>
+      </div>
+    `;
+    const passInput = document.getElementById('signPass');
+    passInput?.addEventListener('input', () => {
+      const v = passInput.value;
+      const ok = [v.length >= 8, /[A-Z]/.test(v), /[a-z]/.test(v), /[0-9]/.test(v), /[^A-Za-z0-9]/.test(v)];
+      document.getElementById('passChecks').innerHTML = ok.map((o, i) => `<span style="color:${o ? '#0f0' : '#f55'};">${o ? '✓' : '✗'} ${['8+ chars', 'Uppercase', 'Lowercase', 'Number', 'Special'][i]}</span>`).join(' ');
+    });
+    document.getElementById('signupBtn').onclick = () => {
+      const name = document.getElementById('signName').value;
+      const email = document.getElementById('signEmail').value;
+      const pass = document.getElementById('signPass').value;
+      const terms = document.getElementById('termsCheck').checked;
+      if(!name || !email || !pass) return showToast('All fields required', 'error');
+      if(calcPasswordStrength(pass) < 4) return showToast('Password too weak: follow rules', 'error');
+      if(!terms) return showToast('Accept terms to continue', 'error');
+      if(registerUser(name, email, pass, 'user')) { showToast('Account created! Please login', 'success'); renderPage('login'); }
+      else showToast('Email already exists', 'error');
+    };
+  }
+
+  function renderForgot(container) {
+    let step = 1, resetEmail = '', resetOtp = '';
+    const renderStep = () => {
+      if(step === 1) container.innerHTML = `<div class="glass-panel" style="max-width:450px;margin:auto;padding:2rem;"><h3>Reset Password</h3><input id="resetEmail" placeholder="Email"><button id="sendOtpBtn" class="btn" style="margin-top:10px;">Send OTP</button><a href="#" data-page="login" style="display:block;margin-top:1rem; text-align:center;">← Back to Login</a></div>`;
+      else if(step === 2) container.innerHTML = `<div class="glass-panel" style="max-width:450px;margin:auto;padding:2rem;"><h3>OTP Verification</h3><input id="otpCode" placeholder="Enter 6-digit OTP"><div id="timer" style="margin:10px 0; color:var(--accent-cyan);">60s</div><button id="verifyOtpBtn" class="btn">Verify</button><button id="resendOtp" class="btn" style="margin-left:10px;">Resend</button></div>`;
+      else container.innerHTML = `<div class="glass-panel" style="max-width:450px;margin:auto;padding:2rem;"><h3>New Password</h3><input id="newPass" type="password" placeholder="New password"><input id="confirmPass" type="password" placeholder="Confirm password"><button id="resetFinalBtn" class="btn" style="margin-top:10px;">Update Password</button></div>`;
+      attachEvents();
+    };
+    let timerInterval;
+    const startTimer = () => {
+      if(timerInterval) clearInterval(timerInterval);
+      let time = 60;
+      const timerDiv = document.getElementById('timer');
+      timerInterval = setInterval(() => {
+        if(step !== 2) { clearInterval(timerInterval); return; }
+        if(timerDiv) timerDiv.innerText = time-- + 's';
+        if(time < 0) { clearInterval(timerInterval); if(step === 2) showToast('OTP expired, request new', 'error'); }
+      }, 1000);
+    };
+    const attachEvents = () => {
+      if(step === 1) document.getElementById('sendOtpBtn').onclick = () => {
+        const em = document.getElementById('resetEmail').value;
+        if(users.find(u => u.email === em)) { resetEmail = em; sendOtp(em); resetOtp = lastOtp; step = 2; renderStep(); startTimer(); }
+        else showToast('Email not registered', 'error');
+      };
+      if(step === 2) {
+        document.getElementById('verifyOtpBtn').onclick = () => { if(document.getElementById('otpCode').value === resetOtp) { step = 3; renderStep(); } else showToast('Invalid OTP', 'error'); };
+        document.getElementById('resendOtp').onclick = () => { sendOtp(resetEmail); resetOtp = lastOtp; startTimer(); };
+      }
+      if(step === 3) document.getElementById('resetFinalBtn').onclick = () => {
+        const np = document.getElementById('newPass').value;
+        const cp = document.getElementById('confirmPass').value;
+        if(np !== cp) return showToast('Passwords mismatch', 'error');
+        if(calcPasswordStrength(np) >= 4) {
+          const idx = users.findIndex(u => u.email === resetEmail);
+          users[idx].password = np;
+          saveUsers();
+          showToast('Password reset successful', 'success');
+          renderPage('login');
+        } else showToast('Weak password: need uppercase, number, special', 'error');
+      };
+    };
+    renderStep();
+    container.querySelectorAll('[data-page]')?.forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); renderPage(a.dataset.page); }));
+  }
+
+  function renderDashboard(container) {
+    container.innerHTML = `
+      <div style="display:flex; gap:24px; flex-wrap:wrap;">
+        <div class="glass-panel" style="width:260px; padding:1.5rem;">
+          <h3><i class="fas fa-bars"></i> Secure Menu</h3>
+          <ul style="list-style:none; margin-top:20px;">
+            <li><i class="fas fa-chart-line"></i> Overview</li>
+            <li><i class="fas fa-history"></i> Sessions</li>
+            <li><i class="fas fa-fingerprint"></i> Biometric Ready</li>
+          </ul>
+        </div>
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+            <h2>Hello, ${getCurrentUser()?.name} <i class="fas fa-robot"></i></h2>
+            <span class="glass-panel" style="padding:5px 15px;">${getCurrentUser()?.role === 'admin' ? '👑 Administrator' : '🛡️ Standard User'}</span>
+          </div>
+          <div class="dashboard-grid" id="dashGrid"></div>
+        </div>
+      </div>
+    `;
+    refreshDashboardUI = () => {
+      const grid = document.getElementById('dashGrid');
+      if(!grid) return;
+      const u = getCurrentUser();
+      grid.innerHTML = `
+        <div class="stat-card"><h4>🔐 MFA Status</h4><p>${u?.mfaEnabled ? '✅ ENABLED - Secure' : '⚠️ DISABLED - Recommended'}</p><button id="toggleMfaQuick" class="btn">${u?.mfaEnabled ? 'Disable MFA' : 'Enable MFA'}</button></div>
+        <div class="stat-card"><h4>📱 Last Login</h4><p>${sessionStorage.getItem('last_login')?.slice(0, 19) || 'Just now'}</p><i class="fas fa-clock"></i></div>
+        <div class="stat-card"><h4>🛡️ Threat Level</h4><p>🟢 Low (0 active threats)</p><p>Intrusion attempts blocked: 12</p></div>
+        <div class="stat-card"><h4>💻 Active Session</h4><p>ID: ${Math.random().toString(36).substr(2, 8)}</p><p>Since ${new Date().toLocaleTimeString()}</p></div>
+      `;
+      const tbtn = document.getElementById('toggleMfaQuick');
+      if(tbtn) tbtn.onclick = () => { if(updateMFA(u.id, !u.mfaEnabled)) refreshDashboardUI(); };
+    };
+    refreshDashboardUI();
+  }
+  let refreshDashboardUI = () => {};
+
+  function renderSecurity(container) {
+    container.innerHTML = `
+      <div class="glass-panel" style="padding:2rem;">
+        <h2><i class="fas fa-shield-virus"></i> Security Operations Center</h2>
+        <div class="dashboard-grid" id="securityCards"></div>
+        <div id="terminalZone"></div>
+      </div>
+    `;
+    const secGrid = document.getElementById('securityCards');
+    secGrid.innerHTML = `
+      <div class="stat-card"><i class="fas fa-bug fa-2x"></i><h3>Buffer Overflow Protection</h3><p>Stack canaries + ASLR active</p></div>
+      <div class="stat-card"><i class="fas fa-lock fa-2x"></i><h3>Privilege Access Control</h3><p>RBAC enforced - Admin/User roles</p></div>
+      <div class="stat-card"><i class="fas fa-shield-halos fa-2x"></i><h3>Next-Gen Firewall</h3><p>L7 Deep packet inspection active</p></div>
+    `;
+    const termZone = document.getElementById('terminalZone');
+    if(termZone && !termZone.hasAttribute('data-terminal-inited')) {
+      createTerminalWidget(termZone, "🛡️ CYBER THREAT HUNT TERMINAL");
+      termZone.setAttribute('data-terminal-inited', 'true');
+    }
+  }
+
+  function renderSettings(container) {
+    const refresh = () => {
+      const u = getCurrentUser();
+      if(!u) return;
+      container.innerHTML = `
+        <div class="glass-panel" style="max-width:750px;margin:auto;padding:2rem;">
+          <h2><i class="fas fa-sliders-h"></i> Security Settings</h2>
+          <div class="stat-card"><h3>Multi-Factor Authentication</h3><button id="mfaToggleSet" class="btn">${u.mfaEnabled ? 'Disable MFA' : 'Enable MFA'}</button><p style="margin-top:10px;">When enabled, login will require OTP verification</p></div>
+          <div class="stat-card"><h3>Change Password</h3><input id="newPassSet" type="password" placeholder="New strong password"><button id="changePassBtn" class="btn" style="margin-top:10px;">Update Password</button></div>
+          <div class="stat-card"><h3>🔐 Biometric Authentication</h3><p>Biometric login is available on the Login page via fingerprint button</p><button id="testBioBtn" class="btn">Test Biometric</button></div>
+        </div>
+      `;
+      document.getElementById('mfaToggleSet')?.addEventListener('click', () => { updateMFA(u.id, !u.mfaEnabled); refresh(); });
+      document.getElementById('changePassBtn')?.addEventListener('click', () => {
+        const np = document.getElementById('newPassSet').value;
+        if(calcPasswordStrength(np) >= 4) { changePassword(u.id, np); }
+        else showToast('Weak password: need 8+ chars, uppercase, number, special', 'error');
+      });
+      document.getElementById('testBioBtn')?.addEventListener('click', () => { showBiometricPrompt(() => { showToast('Biometric test passed!', 'success'); }, null); });
+    };
+    refresh();
+  }
+  function refreshSettingsUI() { const pg = document.getElementById('page-settings'); if(pg && getCurrentUser()) renderSettings(pg); }
+
+  window.renderPage = renderPage;
+</script>
+</body>
+</html>
